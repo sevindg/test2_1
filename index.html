@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GDevelop: Тест Урока №1</title>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;700&family=Roboto+Mono&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-color: #7d5fff;
+            --secondary-color: #3ae374;
+            --bg-color: #0f111a;
+            --card-bg: #1a1d2e;
+            --text-color: #ffffff;
+            --wrong-color: #ff4d4d;
+        }
+
+        body {
+            font-family: 'Montserrat', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Анимированный фон */
+        .bg-animate {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            z-index: -1;
+            background: radial-gradient(circle at 50% 50%, #1e213a 0%, #0f111a 100%);
+        }
+
+        .quiz-container {
+            background-color: var(--card-bg);
+            padding: 2rem;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            width: 100%;
+            max-width: 600px;
+            text-align: center;
+            position: relative;
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 { color: var(--primary-color); margin-bottom: 1rem; }
+        .progress-bar {
+            height: 10px; width: 100%;
+            background: #2d3436;
+            border-radius: 5px; margin-bottom: 2rem;
+            overflow: hidden;
+        }
+        #progress {
+            height: 100%; width: 0%;
+            background: var(--primary-color);
+            transition: width 0.4s ease;
+        }
+
+        .question { font-size: 1.2rem; margin-bottom: 1.5rem; display: none; }
+        .question.active { display: block; animation: slideIn 0.5s ease; }
+
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(50px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+
+        .options { display: grid; gap: 1rem; }
+        button.option {
+            background: #2d3436;
+            border: 2px solid transparent;
+            color: white;
+            padding: 1rem;
+            border-radius: 10px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+        button.option:hover {
+            background: #3d4446;
+            transform: scale(1.02);
+            border-color: var(--primary-color);
+        }
+        button.correct { background: var(--secondary-color) !important; color: #000; font-weight: bold; }
+        button.wrong { background: var(--wrong-color) !important; }
+
+        .result-screen { display: none; }
+        .score { font-size: 3rem; color: var(--secondary-color); margin: 1rem 0; }
+        .restart-btn {
+            background: var(--primary-color);
+            border: none; color: white;
+            padding: 1rem 2rem; border-radius: 30px;
+            cursor: pointer; font-size: 1.1rem;
+            margin-top: 1rem;
+        }
+    </style>
+</head>
+<body>
+
+<div class="bg-animate"></div>
+
+<div class="quiz-container">
+    <div id="quiz">
+        <h1>GDevelop: Урок 1</h1>
+        <div class="progress-bar"><div id="progress"></div></div>
+        
+        <div id="questions-wrapper">
+            </div>
+    </div>
+
+    <div id="result-screen" class="result-screen">
+        <h1>Тест завершен!</h1>
+        <div class="score" id="final-score">0 / 5</div>
+        <p id="feedback"></p>
+        <button class="restart-btn" onclick="location.reload()">Пройти еще раз</button>
+    </div>
+</div>
+
+<script>
+    const questions = [
+        {
+            q: "Что такое игровой движок (например, GDevelop)?",
+            options: [
+                "Программа, в которой сложные части игры уже сделаны за разработчика",
+                "Специальный язык программирования для обучения",
+                "Только редактор для рисования персонажей",
+                "Сайт для поиска друзей-геймеров"
+            ],
+            correct: 0
+        },
+        {
+            q: "Как в GDevelop называют любой подвижный объект (героя, врага, монетку)?",
+            options: ["Сцена", "Движок", "Спрайт", "Свойство"],
+            correct: 2
+        },
+        {
+            q: "Какое поведение (Behavior) нужно дать игроку для движения и гравитации?",
+            options: ["Платформа", "Персонаж платформера", "Разрушаемый объект", "Статичный объект"],
+            correct: 1
+        },
+        {
+            q: "За что отвечает параметр Z (Z-Order) в свойствах объекта?",
+            options: [
+                "За скорость бега",
+                "За громкость звуков",
+                "За порядок отображения (кто выше/ниже на экране)",
+                "За высоту прыжка"
+            ],
+            correct: 2
+        },
+        {
+            q: "Что будет, если герой наступит на объект БЕЗ поведения «Платформа»?",
+            options: [
+                "Он провалится сквозь него",
+                "Он автоматически подпрыгнет",
+                "Он остановится как перед стеной",
+                "Игра сразу закончится"
+            ],
+            correct: 0
+        }
+    ];
+
+    let currentIdx = 0;
+    let score = 0;
+
+    const wrapper = document.getElementById('questions-wrapper');
+    const progress = document.getElementById('progress');
+
+    function initQuiz() {
+        questions.forEach((item, idx) => {
+            const qDiv = document.createElement('div');
+            qDiv.className = `question ${idx === 0 ? 'active' : ''}`;
+            qDiv.innerHTML = `
+                <div style="margin-bottom: 20px; font-weight: bold; color: #aaa;">Вопрос ${idx + 1} из ${questions.length}</div>
+                <div class="question-text">${item.q}</div>
+                <div class="options">
+                    ${item.options.map((opt, i) => `
+                        <button class="option" onclick="checkAnswer(${idx}, ${i}, this)">${opt}</button>
+                    `).join('')}
+                </div>
+            `;
+            wrapper.appendChild(qDiv);
+        });
+    }
+
+    function checkAnswer(qIdx, optIdx, btn) {
+        const isCorrect = optIdx === questions[qIdx].correct;
+        const btns = btn.parentElement.querySelectorAll('.option');
+        
+        // Отключаем кнопки после выбора
+        btns.forEach(b => b.disabled = true);
+
+        if (isCorrect) {
+            btn.classList.add('correct');
+            score++;
+        } else {
+            btn.classList.add('wrong');
+            btns[questions[qIdx].correct].classList.add('correct');
+        }
+
+        setTimeout(() => {
+            nextQuestion();
+        }, 1500);
+    }
+
+    function nextQuestion() {
+        const activeQ = document.querySelector('.question.active');
+        activeQ.classList.remove('active');
+        currentIdx++;
+
+        progress.style.width = `${(currentIdx / questions.length) * 100}%`;
+
+        if (currentIdx < questions.length) {
+            wrapper.children[currentIdx].classList.add('active');
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById('quiz').style.display = 'none';
+        const resScreen = document.getElementById('result-screen');
+        resScreen.style.display = 'block';
+        resScreen.style.animation = 'fadeIn 1s ease';
+        
+        document.getElementById('final-score').innerText = `${score} / ${questions.length}`;
+        
+        const feedback = document.getElementById('feedback');
+        if (score === 5) feedback.innerText = "Ты настоящий Мастер Логики! 😎";
+        else if (score >= 3) feedback.innerText = "Хороший результат! Почти геймдизайнер. 👍";
+        else feedback.innerText = "Стоит еще раз заглянуть в GDevelop! 📚";
+    }
+
+    initQuiz();
+</script>
+
+</body>
+</html>
